@@ -61,6 +61,13 @@ sudo -u hermes -H sh -c 'hermes webhook subscribe tvbox-diagnose --signature gen
 
 Check: `sudo -u hermes -H hermes webhook list`. Routes hot-reload; no restart needed.
 
+The bot needs the shell to run `adb` and `tvbox-notify.sh`, and Hermes gives webhook runs no
+terminal by default (only web search, vision and clarify). `hermes webhook subscribe` cannot grant
+tools on purpose, so set it in the Hermes config (the NixOS module does this):
+`platform_toolsets.webhook = [ "terminal" "vision" ]`. Without it the agent answers in one model
+call, sends nothing, and its text goes only to the `log` delivery. Commands Hermes flags as
+dangerous stay denied on webhook runs (`security.approval.unattended_mode` defaults to deny).
+
 ## 4. Test without the TV
 
 `send-test.sh` needs `openssl`, which only connor's PATH has, so pass it through:
