@@ -7,6 +7,9 @@
 set -uo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 FILE="$DIR/tv-host"
+for t in adb python3 timeout; do
+  command -v "$t" >/dev/null || { echo "ERROR: $t not on PATH (run as the Hermes service, or via hermes-adb's PATH)" >&2; exit 1; }
+done
 [ -s "$FILE" ] || { echo "ERROR: no tv-host file" >&2; exit 1; }
 SAVED="$(tr -d ' \n' < "$FILE")"
 HOST="${SAVED%:*}"
