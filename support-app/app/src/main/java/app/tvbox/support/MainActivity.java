@@ -522,6 +522,7 @@ public class MainActivity extends Activity {
         o.put("tailscale_up_now", tailscaleUp());
         o.put("tailscale_connect_sent", askedTailscale);
         o.put("adb_enabled", Access.adbOn(this));
+        o.put("adb_wifi_enabled", Access.adbWifiOn(this));
         o.put("adb_guard", Access.permitted(this));
         o.put("uptime_minutes", SystemClock.elapsedRealtime() / 60000);
         StatFs fs = new StatFs(Environment.getDataDirectory().getPath());

@@ -11,6 +11,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -25,6 +26,12 @@ import android.util.Log;
 final class Access {
     private static final String TAG = "TvSupport";
     private static final int JOB_ID = 7;
+    /** One check after a restart, run as soon as a network is up (see schedule()). */
+    private static final int JOB_ID_AFTER_BOOT = 8;
+    /** Wireless debugging (Android 11+). Not in the public Settings.Global constants. */
+    static final String ADB_WIFI_ENABLED = "adb_wifi_enabled";
+    /** JobScheduler's minimum period. Wireless debugging also goes off when the Wi-Fi reconnects. */
+    private static final long PERIOD_MS = 15 * 60 * 1000L;
 
     private Access() {}
 
@@ -39,7 +46,13 @@ final class Access {
         return Settings.Global.getInt(context.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
     }
 
-    /** Puts the three settings back if something changed them. Safe to call often. */
+    /** Whether Wireless debugging is on right now (always false before Android 11). */
+    static boolean adbWifiOn(Context context) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                && Settings.Global.getInt(context.getContentResolver(), ADB_WIFI_ENABLED, 0) == 1;
+    }
+
+    /** Puts the settings back if something changed them. Safe to call often. */
     static void ensure(Context context) {
         if (!permitted(context)) {
             Log.w(TAG, "cannot guard debugging: WRITE_SECURE_SETTINGS not granted");
@@ -53,6 +66,11 @@ final class Access {
             set(r, Settings.Global.ADB_ENABLED, 1);
             // 0 = never forget an approved computer. The default forgets one unused for 7 days.
             set(r, "adb_allowed_connection_time", 0);
+            // Wireless debugging: boxes with no fixed port 5555 (Chromecast with Google TV) switch it
+            // off at every restart and Wi-Fi reconnect. Turning it back on picks a new random port;
+            // the bot finds it by probing (hermes/scripts/find-adb-port.py), so nothing is reported.
+            // Android only keeps it on while Wi-Fi is connected to a network marked "Always allow".
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) set(r, ADB_WIFI_ENABLED, 1);
         } catch (RuntimeException e) {
             Log.w(TAG, "could not guard debugging: " + e);
         }
@@ -64,12 +82,24 @@ final class Access {
         Log.i(TAG, "restored " + key + "=" + want);
     }
 
-    /** Checks again every six hours, and after a restart. */
+    /** Checks again every 15 minutes, and after a restart. */
     static void schedule(Context context) {
         JobScheduler js = context.getSystemService(JobScheduler.class);
-        if (js == null || js.getPendingJob(JOB_ID) != null) return;
+        if (js == null) return;
+        JobInfo pending = js.getPendingJob(JOB_ID);
+        // Replace the job an older version scheduled every six hours.
+        if (pending != null && pending.getIntervalMillis() == PERIOD_MS) return;
         js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(context, Check.class))
-                .setPeriodic(6 * 60 * 60 * 1000L).setPersisted(true).build());
+                .setPeriodic(PERIOD_MS).setPersisted(true).build());
+    }
+
+    /** At boot Wi-Fi is usually not up yet, and Android refuses Wireless debugging without it. */
+    static void scheduleAfterBoot(Context context) {
+        JobScheduler js = context.getSystemService(JobScheduler.class);
+        if (js == null) return;
+        js.schedule(new JobInfo.Builder(JOB_ID_AFTER_BOOT, new ComponentName(context, Check.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setOverrideDeadline(10 * 60 * 1000L).build());
     }
 
     public static class Check extends JobService {
@@ -86,6 +116,7 @@ final class Access {
         @Override public void onReceive(Context context, Intent intent) {
             ensure(context);
             schedule(context);
+            scheduleAfterBoot(context);
         }
     }
 }

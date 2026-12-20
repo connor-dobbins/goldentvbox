@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Connect adb to the TV box and print its address (host:port) on stdout; nothing else goes to stdout.
+#   export TV_HOST="$(/var/lib/hermes/.hermes/scripts/tvbox/tvbox-connect.sh)" || stop
+# Tries the saved address in tv-host first. Wireless debugging takes a new random port after every
+# restart or Wi-Fi reconnect, so if that fails it finds the port by probing (find-adb-port.py),
+# connects there, and saves the new address. The host part of tv-host is never changed here.
+set -uo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+FILE="$DIR/tv-host"
+[ -s "$FILE" ] || { echo "ERROR: no tv-host file" >&2; exit 1; }
+SAVED="$(tr -d ' \n' < "$FILE")"
+HOST="${SAVED%:*}"
+case "$HOST" in ''|*[!0-9.]*) echo "ERROR: tv-host must be <ipv4>:<port>" >&2; exit 1;; esac
+
+up() {  # connected and authorised?
+  timeout 15 adb connect "$1" >/dev/null 2>&1
+  [ "$(timeout 10 adb -s "$1" get-state 2>/dev/null)" = "device" ]
+}
+
+if up "$SAVED"; then echo "$SAVED"; exit 0; fi
+adb disconnect "$SAVED" >/dev/null 2>&1
+
+PORTS="$(timeout 90 python3 -I "$DIR/find-adb-port.py" "$HOST" 2>/dev/null)"
+case "$PORTS" in ''|none)
+  echo "ERROR: box not reachable, or Wireless debugging is off (no adb port answers on $HOST)" >&2
+  exit 1;;
+esac
+for P in $PORTS; do
+  case "$P" in *[!0-9]*) continue;; esac
+  if up "$HOST:$P"; then
+    printf '%s\n' "$HOST:$P" > "$FILE.new" && mv "$FILE.new" "$FILE"
+    echo "$HOST:$P"; exit 0
+  fi
+  adb disconnect "$HOST:$P" >/dev/null 2>&1
+done
+echo "ERROR: adb port found on $HOST but not authorised (is this the paired key?)" >&2
+exit 1
