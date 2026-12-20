@@ -27,7 +27,7 @@ change, and wait for a yes.
 | Help app | `app.tvbox.support` |
 | Ask To Watch | not installed on this box: ignore `ask_other_apps` requests and tell the owner |
 | Jellyfin player | not set up for this box: treat a Jellyfin sign-in screen as "send `contact`" |
-| Viewer's apps | SmartTube (YouTube), Moonfin; list others here after checking `pm list packages` |
+| Viewer's apps | Moonfin (Jellyfin; the official Jellyfin app is a backup), SmartTube and YouTube TV, Plex, Prime Video, Spotify, VLC, the TCL browser. **Plex runs on a kids profile with recommendations turned off, so its Home screen is empty on purpose** (only the left menu: profile, search, home, menu). That is not a fault; see the Plex row below. |
 | Apps disabled on purpose | everything in cleanyourtv's Google TV 4K list (stock launcher `launcherx`, the setup wizard `setupwraith`, Google ads and telemetry). Do not "fix" them by re-enabling. |
 
 Scripts live in `/var/lib/hermes/.hermes/scripts/tvbox/`. Secrets live beside them in files you never open:
@@ -151,6 +151,7 @@ Steps:
 | The app's normal home or content screen | Nothing is wrong now. Send `ok`. |
 | The Jellyfin player on a signed-out screen | Follow "Jellyfin: signing the viewer back in". When the libraries show, send `ok`. |
 | The Play Store on the app's page, or `$A shell pm resolve-activity --brief <app_package>` prints `ReactivateActivity` | Android archived the unused app. Restoring it counts as installing: send `contact` and report it. |
+| Plex (`com.plexapp.android`) on an empty dark Home screen with only the left menu | **Normal**: the kids profile has recommendations off. Open the left menu, go to the libraries (Movies / TV Shows), wait 5 s and screenshot. Library posters showing: send `ok`. Libraries empty or an error there: treat it as the row below. |
 | Frozen, black, an error message, or a spinner that does not end | `$A shell am force-stop <app_package>`, open it again, wait 15 seconds, screenshot. Normal screen: send `ok`. |
 | A streaming app on a signed-out screen | Follow "Streaming apps: sign-in is by code". Get the code, send `contact`. |
 | An app asking for an email and password, and "Saved logins" has steps for that app | Follow them. Normal screen afterwards: send `ok`. |
