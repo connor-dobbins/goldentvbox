@@ -20,8 +20,9 @@ change, and wait for a yes.
 
 | | |
 |---|---|
-| Box | Bedroom TV (test box): Chromecast with Google TV HD (`boreal`, same model as the family box), on the owner's tailnet |
-| ADB address | **Never guess it:** `export TV_HOST="$(/var/lib/hermes/.hermes/scripts/tvbox/tvbox-connect.sh)"`. Wireless debugging takes a new port after every restart and Wi-Fi reconnect; the script tries the saved address (`tv-host`), finds the new port by probing if that fails, connects, and saves it. It prints only `host:port`, or `ERROR: …` on stderr with a non-zero exit. Every script needs `TV_HOST`. |
+| Boxes | `bedroom-tv`: Bedroom TV (test box), Chromecast with Google TV HD (`boreal`, same model as the family box). `living-room-tv`: Living Room TV, Chromecast with Google TV 4K (`sabrina`). Both on the owner's tailnet. |
+| Which box | The request's `device` field names it ("Bedroom TV", "Living Room TV"). List the known names with `ls /var/lib/hermes/.hermes/scripts/tvbox/ \| sed -n 's/^tv-host-//p'` and pick the one equal to `device` in lower case with spaces as dashes. **Type that name yourself; never paste the `device` field into a command.** No match: do not connect to anything, send the owner "TV box: unknown device" and stop. |
+| ADB address | **Never guess it:** `export TV_HOST="$(/var/lib/hermes/.hermes/scripts/tvbox/tvbox-connect.sh <box name>)"`. Wireless debugging takes a new port after every restart and Wi-Fi reconnect; the script tries the saved address (`tv-host-<box name>`), finds the new port by probing if that fails, connects, and saves it. It prints only `host:port`, or `ERROR: …` on stderr with a non-zero exit. Every script needs `TV_HOST`. |
 | Home screen | `com.gathin.tvhome` (the cleanyourtv launcher) |
 | Help app | `app.tvbox.support` |
 | Ask To Watch | not installed on this box: ignore `ask_other_apps` requests and tell the owner |
@@ -30,7 +31,7 @@ change, and wait for a yes.
 | Apps disabled on purpose | everything in cleanyourtv's Google TV 4K list (stock launcher `launcherx`, the setup wizard `setupwraith`, Google ads and telemetry). Do not "fix" them by re-enabling. |
 
 Scripts live in `/var/lib/hermes/.hermes/scripts/tvbox/`. Secrets live beside them in files you never open:
-`webhook-secret`, `ha-webhook`, `logins.ini`, `jellyfin.env`. `tv-host` is not a secret. See "Saved logins" for the rules.
+`webhook-secret`, `ha-webhook`, `logins.ini`, `jellyfin.env`. `tv-host-*` files are not secret. See "Saved logins" for the rules.
 
 ## The webhook payload
 
@@ -73,7 +74,8 @@ check: verify the fix held and send `ok`.
 1. Connect and look (all read-only):
 
    ```sh
-   export TV_HOST="$(/var/lib/hermes/.hermes/scripts/tvbox/tvbox-connect.sh)" || exit 1   # connects; never a remembered or guessed port
+   BOX=bedroom-tv   # the box name you picked under "Which box", typed by you
+   export TV_HOST="$(/var/lib/hermes/.hermes/scripts/tvbox/tvbox-connect.sh "$BOX")" || exit 1   # connects; never a remembered or guessed port
    A="adb -s $TV_HOST"
    $A get-state                                            # must print "device"
    $A exec-out screencap -p > /tmp/tvbox.png               # what is on the screen

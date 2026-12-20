@@ -12,7 +12,7 @@ Differences from the upstream `README.md` in this folder:
   `tvbox-help` runs `tvbox-help-notify.py` (no agent), and the skill ends with
   `tvbox-notify.sh`.
 - **No fixed port.** Chromecast Wireless debugging takes a new port after every restart, so the
-  skill reads `TV_HOST` from `scripts/tvbox/tv-host` instead of `:5555`.
+  skill reads `TV_HOST` from `scripts/tvbox/tv-host-<box name>` instead of `:5555`.
 - Paths are `/var/lib/hermes/.hermes/{skills,scripts}`, not `/opt/data`.
 
 Commands are one `sudo` per line, run from a shell on vigilance, in this order. `~/goldentvbox`
@@ -92,7 +92,7 @@ are configured. This one needs no secret, so run it as connor:
 ## 5. The box address (after pairing the hermes key with the TV)
 
 ```sh
-sudo -u hermes -H sh -c 'echo "<TV tailscale ip>:<wireless debugging port>" > ~/.hermes/scripts/tvbox/tv-host'
+sudo -u hermes -H sh -c 'echo "<TV tailscale ip>:<wireless debugging port>" > ~/.hermes/scripts/tvbox/tv-host-<box name>'
 ```
 
 Until the Help app reports its own port (the `chromecast-hd` patch), update this by hand after
