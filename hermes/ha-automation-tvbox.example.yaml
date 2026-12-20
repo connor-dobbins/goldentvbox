@@ -1,0 +1,24 @@
+# Home Assistant automation: TV box messages to the owner's phone.
+# Both scripts (tvbox-help-notify.py, tvbox-notify.sh) POST form fields `title` and `message`.
+# Create it in HA (Settings > Automations > Create > Edit in YAML), let the webhook trigger
+# generate its own ID, then put the full URL, http://<HA tailscale ip>:8123/api/webhook/<id>,
+# in `ha-webhook` beside the scripts on the bot (chmod 600). The ID is the only secret here: it
+# does not go in this repository.
+alias: TV box help to phone
+description: goldentvbox Help tile and Hermes reports (form fields title, message)
+mode: queued
+max: 10
+triggers:
+  - trigger: webhook
+    webhook_id: REPLACE_WITH_GENERATED_ID
+    allowed_methods:
+      - POST
+    # Tailscale (100.x) addresses count as remote to HA, so local_only must be off.
+    local_only: false
+actions:
+  - action: notify.mobile_app_YOUR_PHONE
+    data:
+      title: "{{ (trigger.data.title | default('TV box'))[:100] }}"
+      message: "{{ (trigger.data.message | default('(no message)'))[:3500] }}"
+      data:
+        group: tvbox
