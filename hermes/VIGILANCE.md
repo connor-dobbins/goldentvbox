@@ -23,7 +23,7 @@ is this repository's clone in connor's home (not readable by `hermes`, hence `in
 ```sh
 sudo -u hermes -H mkdir -p /var/lib/hermes/.hermes/scripts/tvbox /var/lib/hermes/.hermes/skills/home/tvbox-support
 sudo install -o hermes -g hermes -m 644 ~/goldentvbox/hermes/skill/tvbox-support/SKILL.md /var/lib/hermes/.hermes/skills/home/tvbox-support/SKILL.md
-sudo install -o hermes -g hermes -m 755 ~/goldentvbox/hermes/scripts/tvbox-notify.sh ~/goldentvbox/hermes/scripts/send-test.sh /var/lib/hermes/.hermes/scripts/tvbox/
+sudo install -o hermes -g hermes -m 755 ~/goldentvbox/hermes/scripts/tvbox-notify.sh ~/goldentvbox/hermes/scripts/send-test.sh ~/goldentvbox/hermes/scripts/tvbox-connect.sh ~/goldentvbox/hermes/scripts/find-adb-port.py /var/lib/hermes/.hermes/scripts/tvbox/
 sudo install -o hermes -g hermes -m 644 ~/goldentvbox/hermes/scripts/tvbox-help-notify.py /var/lib/hermes/.hermes/scripts/tvbox/
 sudo chmod 700 /var/lib/hermes/.hermes/scripts/tvbox
 ```
