@@ -20,7 +20,7 @@ change, and wait for a yes.
 
 | | |
 |---|---|
-| Box | Bedroom TV (test box): Chromecast with Google TV 4K, on the owner's tailnet |
+| Box | Bedroom TV (test box): Chromecast with Google TV HD (`boreal`, same model as the family box), on the owner's tailnet |
 | ADB address | **Read it, never guess it:** `export TV_HOST="$(cat /var/lib/hermes/.hermes/scripts/tvbox/tv-host)"`. Wireless debugging takes a new port after every restart, so the file is the only right answer. Every script needs `TV_HOST`. |
 | Home screen | `com.gathin.tvhome` (the cleanyourtv launcher) |
 | Help app | `app.tvbox.support` |
