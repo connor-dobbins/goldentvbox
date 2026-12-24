@@ -11,6 +11,9 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
@@ -76,13 +79,40 @@ final class Access {
         }
     }
 
+    private static final String TAILSCALE = "com.tailscale.ipn";
+
+    /**
+     * Asks Tailscale to connect when no VPN is up. Always-on VPN starts it at boot, but when Wi-Fi drops
+     * and comes back Tailscale can stay off (seen on a Chromecast HD, Android 14), and then the box is
+     * out of reach until the next restart. Tailscale ignores the request while it is connected, and it
+     * is only sent when no VPN network exists, so an owner's deliberate Disconnect lasts at most until
+     * the next check.
+     */
+    static void keepTailscale(Context context) {
+        try {
+            context.getPackageManager().getPackageInfo(TAILSCALE, 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return;
+        }
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        if (cm == null) return;
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities c = cm.getNetworkCapabilities(n);
+            if (c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return;
+        }
+        Intent i = new Intent(TAILSCALE + ".CONNECT_VPN");
+        i.setClassName(TAILSCALE, TAILSCALE + ".IPNReceiver");
+        context.sendBroadcast(i);
+        Log.i(TAG, "no VPN up: asked Tailscale to connect");
+    }
+
     private static void set(ContentResolver r, String key, int want) {
         if (Settings.Global.getInt(r, key, -1) == want) return;
         Settings.Global.putInt(r, key, want);
         Log.i(TAG, "restored " + key + "=" + want);
     }
 
-    /** Checks again every 15 minutes, and after a restart. */
+    /** Checks again every 15 minutes, and after a restart: debugging settings and the Tailscale link. */
     static void schedule(Context context) {
         JobScheduler js = context.getSystemService(JobScheduler.class);
         if (js == null) return;
@@ -105,6 +135,7 @@ final class Access {
     public static class Check extends JobService {
         @Override public boolean onStartJob(JobParameters params) {
             ensure(this);
+            keepTailscale(this);
             return false;
         }
         @Override public boolean onStopJob(JobParameters params) {
