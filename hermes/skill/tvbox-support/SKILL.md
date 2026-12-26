@@ -366,6 +366,14 @@ Bluetooth fault: the remote stops reconnecting after an idle disconnect until Bl
    `$A shell cmd bluetooth_manager enable`. Wait 20 seconds and check again.
 3. Tell the owner what you saw and did. Never ask the viewer to hold Back + Home unless the owner
    says so: that wipes the remote's pairing.
+4. Only if the owner asks you to re-pair the remote (step 2 did not help, or it is a new remote): open
+   the pairing screen with `$A shell am start -a com.google.android.intent.action.CONNECT_INPUT`.
+   The TV then shows "Searching for accessories..." and tells the viewer to hold Back and Home until
+   the remote's light pulses; it searches for about a minute, so do it while the owner is on the
+   phone with the viewer. Check with `$A shell "dumpsys activity activities | grep -m1 mFocusedApp"`
+   (`AddAccessoryActivity` means the screen is up). Boxes with a green Remote tile on Home open the
+   same screen from it, for when the viewer can still move around (or the TV's own remote drives
+   the box).
 
 ## If you cannot reach the box
 
