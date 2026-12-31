@@ -90,6 +90,8 @@ public class MainActivity extends Activity {
     private TextView title;
     private TextView body;
     private LinearLayout buttons;
+    /** The picker's optional tool buttons (Pair New Remote, Connect to Wi-Fi), a row above the main buttons. */
+    private LinearLayout tools;
     private ScrollView pickerScroll;
     private GridLayout pickerGrid;
     private volatile boolean working;
@@ -132,6 +134,13 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, 1f);
         gridLp.topMargin = dp(8);
         root.addView(pickerScroll, gridLp);
+
+        tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams toolsLp = wrap();
+        toolsLp.topMargin = dp(12);
+        root.addView(tools, toolsLp);
 
         buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -195,7 +204,9 @@ public class MainActivity extends Activity {
         }
         buttons.removeAllViews();
         Intent pair = pairRemoteIntent();
-        if (pair != null) button("Pair New Remote", v -> { startActivity(pair); finish(); });
+        if (pair != null) button(tools, "Pair New Remote", v -> { startActivity(pair); finish(); });
+        Intent wifi = wifiIntent();
+        if (wifi != null) button(tools, "Connect to Wi-Fi", v -> { startActivity(wifi); finish(); });
         button("Something else", v -> start("the TV", ""));
         button("Never mind", v -> finish());
         if (first != null) first.requestFocus();
@@ -267,6 +278,7 @@ public class MainActivity extends Activity {
     private void show(int background, String heading, String text) {
         root.setBackgroundColor(background);
         pickerScroll.setVisibility(View.GONE);
+        tools.removeAllViews();
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         title.setText(heading);
@@ -370,7 +382,23 @@ public class MainActivity extends Activity {
         return i.resolveActivity(getPackageManager()) == null ? null : i;
     }
 
+    /**
+     * The optional wifi_button config bool: a picker button that opens the TV's Wi-Fi settings, to join the network
+     * again or a new one (when the Wi-Fi is down, the bot cannot help anyway). Looked up by name so a config without
+     * it still builds; null when it is off or the TV has no such screen.
+     */
+    private Intent wifiIntent() {
+        int id = getResources().getIdentifier("wifi_button", "bool", getPackageName());
+        if (id == 0 || !getResources().getBoolean(id)) return null;
+        Intent i = new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return i.resolveActivity(getPackageManager()) == null ? null : i;
+    }
+
     private Button button(String label, View.OnClickListener onClick) {
+        return button(buttons, label, onClick);
+    }
+
+    private Button button(LinearLayout row, String label, View.OnClickListener onClick) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -385,7 +413,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = wrap();
         lp.leftMargin = dp(16);
         lp.rightMargin = dp(16);
-        buttons.addView(b, lp);
+        row.addView(b, lp);
         return b;
     }
 
