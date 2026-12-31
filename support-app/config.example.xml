@@ -43,4 +43,8 @@
 
     <!-- Seconds to wait for Tailscale to come up after asking it to connect. -->
     <integer name="tailscale_wait_seconds">25</integer>
+
+    <!-- Optional: a "Pair New Remote" button on the picker that opens this activity (package/activity), such as a
+         remote pairing tile app. Leave empty for no button; the button also hides when that app is not installed. -->
+    <string name="pair_remote_component" translatable="false"></string>
 </resources>

@@ -2,6 +2,7 @@ package app.tvbox.support;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -193,6 +194,8 @@ public class MainActivity extends Activity {
             if (first == null) first = tile;
         }
         buttons.removeAllViews();
+        Intent pair = pairRemoteIntent();
+        if (pair != null) button("Pair New Remote", v -> { startActivity(pair); finish(); });
         button("Something else", v -> start("the TV", ""));
         button("Never mind", v -> finish());
         if (first != null) first.requestFocus();
@@ -351,6 +354,20 @@ public class MainActivity extends Activity {
         lp.setMargins(dp(8), dp(8), dp(8), dp(8));
         pickerGrid.addView(frame, lp);
         return frame;
+    }
+
+    /**
+     * The optional pair_remote_component config string (package/activity, e.g. app.tvbox.remote/.MainActivity):
+     * the app that walks through pairing a remote. Looked up by name so a config without it still builds; null
+     * when it is unset or that app is not installed, and then the picker shows no button for it.
+     */
+    private Intent pairRemoteIntent() {
+        int id = getResources().getIdentifier("pair_remote_component", "string", getPackageName());
+        String value = id == 0 ? "" : getString(id).trim();
+        ComponentName component = value.isEmpty() ? null : ComponentName.unflattenFromString(value);
+        if (component == null) return null;
+        Intent i = new Intent().setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return i.resolveActivity(getPackageManager()) == null ? null : i;
     }
 
     private Button button(String label, View.OnClickListener onClick) {
