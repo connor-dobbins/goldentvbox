@@ -50,4 +50,9 @@
 
     <!-- Optional: a "Connect to Wi-Fi" button on the picker that opens the TV's Wi-Fi settings. -->
     <bool name="wifi_button">false</bool>
+
+    <!-- Optional: picker tiles that borrow another app's drawable, "package=owner:drawable", e.g.
+         <item>org.smarttube.stable=com.gathin.tvhome:banner_youtube</item> to match a launcher's tile. -->
+    <string-array name="help_banners" translatable="false">
+    </string-array>
 </resources>

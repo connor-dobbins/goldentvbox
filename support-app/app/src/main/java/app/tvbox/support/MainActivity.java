@@ -317,9 +317,34 @@ public class MainActivity extends Activity {
 
     private Drawable banner(ResolveInfo app) {
         PackageManager pm = getPackageManager();
-        Drawable d = app.activityInfo.loadBanner(pm);
+        Drawable d = borrowedBanner(app.activityInfo.packageName);
+        if (d != null) return d;
+        d = app.activityInfo.loadBanner(pm);
         if (d == null) d = app.activityInfo.applicationInfo.loadBanner(pm);
         return d;
+    }
+
+    /**
+     * The optional help_banners config array, "package=owner:drawable" (e.g. a launcher's bundled tile for an app
+     * shown under another name), so the picker shows the same picture as Home. Looked up by name so a config
+     * without it still builds; null when there is no entry or the drawable cannot be loaded.
+     */
+    private Drawable borrowedBanner(String pkg) {
+        int id = getResources().getIdentifier("help_banners", "array", getPackageName());
+        if (id == 0) return null;
+        for (String entry : getResources().getStringArray(id)) {
+            int eq = entry.indexOf('='), colon = entry.lastIndexOf(':');
+            if (eq <= 0 || colon <= eq || !entry.substring(0, eq).trim().equals(pkg)) continue;
+            String owner = entry.substring(eq + 1, colon).trim(), name = entry.substring(colon + 1).trim();
+            try {
+                android.content.res.Resources res = getPackageManager().getResourcesForApplication(owner);
+                int drawable = res.getIdentifier(name, "drawable", owner);
+                if (drawable != 0) return res.getDrawable(drawable, null);
+            } catch (Exception e) {
+                Log.w(TAG, "help_banners: no " + name + " in " + owner + ": " + e);
+            }
+        }
+        return null;
     }
 
     private View tile(String label, Drawable banner, View.OnClickListener onClick) {
