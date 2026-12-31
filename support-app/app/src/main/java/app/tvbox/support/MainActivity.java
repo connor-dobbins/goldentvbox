@@ -2,6 +2,7 @@ package app.tvbox.support;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -89,6 +90,8 @@ public class MainActivity extends Activity {
     private TextView title;
     private TextView body;
     private LinearLayout buttons;
+    /** The picker's optional tool buttons (Pair New Remote, Connect to Wi-Fi), a row above the main buttons. */
+    private LinearLayout tools;
     private ScrollView pickerScroll;
     private GridLayout pickerGrid;
     private volatile boolean working;
@@ -131,6 +134,13 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, 1f);
         gridLp.topMargin = dp(8);
         root.addView(pickerScroll, gridLp);
+
+        tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams toolsLp = wrap();
+        toolsLp.topMargin = dp(12);
+        root.addView(tools, toolsLp);
 
         buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
@@ -193,6 +203,10 @@ public class MainActivity extends Activity {
             if (first == null) first = tile;
         }
         buttons.removeAllViews();
+        Intent pair = pairRemoteIntent();
+        if (pair != null) button(tools, "Pair New Remote", v -> { startActivity(pair); finish(); });
+        Intent wifi = wifiIntent();
+        if (wifi != null) button(tools, "Connect to Wi-Fi", v -> { startActivity(wifi); finish(); });
         button("Something else", v -> start("the TV", ""));
         button("Never mind", v -> finish());
         if (first != null) first.requestFocus();
@@ -264,6 +278,7 @@ public class MainActivity extends Activity {
     private void show(int background, String heading, String text) {
         root.setBackgroundColor(background);
         pickerScroll.setVisibility(View.GONE);
+        tools.removeAllViews();
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         title.setText(heading);
@@ -302,9 +317,34 @@ public class MainActivity extends Activity {
 
     private Drawable banner(ResolveInfo app) {
         PackageManager pm = getPackageManager();
-        Drawable d = app.activityInfo.loadBanner(pm);
+        Drawable d = borrowedBanner(app.activityInfo.packageName);
+        if (d != null) return d;
+        d = app.activityInfo.loadBanner(pm);
         if (d == null) d = app.activityInfo.applicationInfo.loadBanner(pm);
         return d;
+    }
+
+    /**
+     * The optional help_banners config array, "package=owner:drawable" (e.g. a launcher's bundled tile for an app
+     * shown under another name), so the picker shows the same picture as Home. Looked up by name so a config
+     * without it still builds; null when there is no entry or the drawable cannot be loaded.
+     */
+    private Drawable borrowedBanner(String pkg) {
+        int id = getResources().getIdentifier("help_banners", "array", getPackageName());
+        if (id == 0) return null;
+        for (String entry : getResources().getStringArray(id)) {
+            int eq = entry.indexOf('='), colon = entry.lastIndexOf(':');
+            if (eq <= 0 || colon <= eq || !entry.substring(0, eq).trim().equals(pkg)) continue;
+            String owner = entry.substring(eq + 1, colon).trim(), name = entry.substring(colon + 1).trim();
+            try {
+                android.content.res.Resources res = getPackageManager().getResourcesForApplication(owner);
+                int drawable = res.getIdentifier(name, "drawable", owner);
+                if (drawable != 0) return res.getDrawable(drawable, null);
+            } catch (Exception e) {
+                Log.w(TAG, "help_banners: no " + name + " in " + owner + ": " + e);
+            }
+        }
+        return null;
     }
 
     private View tile(String label, Drawable banner, View.OnClickListener onClick) {
@@ -353,7 +393,37 @@ public class MainActivity extends Activity {
         return frame;
     }
 
+    /**
+     * The optional pair_remote_component config string (package/activity, e.g. app.tvbox.remote/.MainActivity):
+     * the app that walks through pairing a remote. Looked up by name so a config without it still builds; null
+     * when it is unset or that app is not installed, and then the picker shows no button for it.
+     */
+    private Intent pairRemoteIntent() {
+        int id = getResources().getIdentifier("pair_remote_component", "string", getPackageName());
+        String value = id == 0 ? "" : getString(id).trim();
+        ComponentName component = value.isEmpty() ? null : ComponentName.unflattenFromString(value);
+        if (component == null) return null;
+        Intent i = new Intent().setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return i.resolveActivity(getPackageManager()) == null ? null : i;
+    }
+
+    /**
+     * The optional wifi_button config bool: a picker button that opens the TV's Wi-Fi settings, to join the network
+     * again or a new one (when the Wi-Fi is down, the bot cannot help anyway). Looked up by name so a config without
+     * it still builds; null when it is off or the TV has no such screen.
+     */
+    private Intent wifiIntent() {
+        int id = getResources().getIdentifier("wifi_button", "bool", getPackageName());
+        if (id == 0 || !getResources().getBoolean(id)) return null;
+        Intent i = new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return i.resolveActivity(getPackageManager()) == null ? null : i;
+    }
+
     private Button button(String label, View.OnClickListener onClick) {
+        return button(buttons, label, onClick);
+    }
+
+    private Button button(LinearLayout row, String label, View.OnClickListener onClick) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -368,7 +438,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = wrap();
         lp.leftMargin = dp(16);
         lp.rightMargin = dp(16);
-        buttons.addView(b, lp);
+        row.addView(b, lp);
         return b;
     }
 
@@ -522,6 +592,7 @@ public class MainActivity extends Activity {
         o.put("tailscale_up_now", tailscaleUp());
         o.put("tailscale_connect_sent", askedTailscale);
         o.put("adb_enabled", Access.adbOn(this));
+        o.put("adb_wifi_enabled", Access.adbWifiOn(this));
         o.put("adb_guard", Access.permitted(this));
         o.put("uptime_minutes", SystemClock.elapsedRealtime() / 60000);
         StatFs fs = new StatFs(Environment.getDataDirectory().getPath());

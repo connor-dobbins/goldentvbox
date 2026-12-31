@@ -43,4 +43,16 @@
 
     <!-- Seconds to wait for Tailscale to come up after asking it to connect. -->
     <integer name="tailscale_wait_seconds">25</integer>
+
+    <!-- Optional: a "Pair New Remote" button on the picker that opens this activity (package/activity), such as a
+         remote pairing tile app. Leave empty for no button; the button also hides when that app is not installed. -->
+    <string name="pair_remote_component" translatable="false"></string>
+
+    <!-- Optional: a "Connect to Wi-Fi" button on the picker that opens the TV's Wi-Fi settings. -->
+    <bool name="wifi_button">false</bool>
+
+    <!-- Optional: picker tiles that borrow another app's drawable, "package=owner:drawable", e.g.
+         <item>org.smarttube.stable=com.gathin.tvhome:banner_youtube</item> to match a launcher's tile. -->
+    <string-array name="help_banners" translatable="false">
+    </string-array>
 </resources>
