@@ -27,7 +27,7 @@ change, and wait for a yes.
 | Help app | `app.tvbox.support` |
 | Ask To Watch | not installed on this box: ignore `ask_other_apps` requests and tell the owner |
 | Jellyfin player | not set up for this box: treat a Jellyfin sign-in screen as "send `contact`" |
-| Viewer's apps | **grandparents-tv:** Netflix, Plex, Moonfin (Jellyfin, on the owner's public server address), Prime Video; nothing else is hers. **bedroom-tv and living-room-tv:** Moonfin (Jellyfin; the official Jellyfin app is a backup), SmartTube and YouTube TV, Plex, Prime Video, Spotify, VLC, the TCL browser. **On bedroom-tv and living-room-tv only, Plex runs on a kids profile with recommendations turned off, so its Home screen is empty on purpose** (only the left menu: profile, search, home, menu). That is not a fault; see the Plex row below. |
+| Viewer's apps | **grandparents-tv:** Netflix, Plex, Moonfin (Jellyfin, on the owner's public server address), Prime Video, SmartTube (`org.smarttube.stable`, labelled "YouTube" on her Home screen; kept updated by vigilance, never update it yourself); nothing else is hers. **bedroom-tv and living-room-tv:** Moonfin (Jellyfin; the official Jellyfin app is a backup), SmartTube and YouTube TV, Plex, Prime Video, Spotify, VLC, the TCL browser. **On bedroom-tv and living-room-tv only, Plex runs on a kids profile with recommendations turned off, so its Home screen is empty on purpose** (only the left menu: profile, search, home, menu). That is not a fault; see the Plex row below. |
 | Apps disabled on purpose | everything in cleanyourtv's Google TV 4K list (living-room-tv) or Chromecast HD list (bedroom-tv, grandparents-tv) (stock launcher `launcherx`, the setup wizard `setupwraith`, Google ads and telemetry). Do not "fix" them by re-enabling. |
 
 Scripts live in `/var/lib/hermes/.hermes/scripts/tvbox/`. Secrets live beside them in files you never open:
@@ -71,10 +71,21 @@ so it is at least in the log.
 The viewer may press Help again minutes after a fix to check it worked. Treat that as a routine
 check: verify the fix held and send `ok`.
 
-1. Connect and look (all read-only):
+1. Pick the box first, as its own command, and read the answer before connecting:
 
    ```sh
-   BOX=bedroom-tv   # the box name you picked under "Which box", typed by you
+   ls /var/lib/hermes/.hermes/scripts/tvbox/ | sed -n 's/^tv-host-//p'
+   ```
+
+   The box is the line equal to the request's `device` in lower case with spaces as dashes
+   ("Grandparents TV" is `grandparents-tv`). Say in your reply which `device` you got and which
+   box you chose. No exact match: connect to nothing, send the owner "TV box: unknown device" and stop.
+   Never connect to a box because it appears in an example.
+
+2. Connect and look (all read-only):
+
+   ```sh
+   BOX=<box name>   # the line you picked in step 1, typed by you
    export TV_HOST="$(/var/lib/hermes/.hermes/scripts/tvbox/tvbox-connect.sh "$BOX")" || exit 1   # connects; never a remembered or guessed port
    A="adb -s $TV_HOST"
    $A get-state                                            # must print "device"
@@ -91,9 +102,9 @@ check: verify the fix held and send `ok`.
    Look at `/tmp/tvbox.png` with your vision tool and describe it in one sentence.
    **A failing name lookup is never "expected".** If the ping says `unknown host`, that is the
    likely problem: report it, and check `settings get global private_dns_mode`.
-2. Apply a fix only from "Fixes that are safe without asking". Anything else: propose it in the
+3. Apply a fix only from "Fixes that are safe without asking". Anything else: propose it in the
    report and wait for the owner.
-3. Reply with the report, in this shape:
+4. Reply with the report, in this shape:
 
    ```
    <device> — help request at <time>
